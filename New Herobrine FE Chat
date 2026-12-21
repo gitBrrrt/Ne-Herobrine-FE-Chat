@@ -71,7 +71,7 @@ local typingUntil = {}
 local billboards = {}
 local presence = {}
 
-local isGlobal = true
+local isGlobal = false
 local currentTopic = GLOBAL_TOPIC
 
 local function getLocalTopic()
@@ -90,6 +90,13 @@ local function updateTopic()
     end
 end
 updateTopic()
+
+-- слушаем оба канала сразу
+local LISTEN_TOPICS = GLOBAL_TOPIC .. "," .. getLocalTopic()
+
+local function currentChannel()
+    return isGlobal and "global" or "local"
+end
 
 ---------------------------------------------------------------- GUI
 local screenGui = Instance.new("ScreenGui")
@@ -181,6 +188,19 @@ serviceButton.TextSize = 10
 serviceButton.Parent = frame
 addStroke(serviceButton)
 
+local counter = Instance.new("TextLabel")
+counter.Size = UDim2.new(0, 40, 0, 40)
+counter.Position = UDim2.new(1, 4, 0, 0)
+counter.BackgroundColor3 = PURPLE
+counter.BorderSizePixel = 0
+counter.Text = "UVD"
+counter.TextColor3 = WHITE
+counter.Font = Enum.Font.GothamBold
+counter.TextSize = 13
+counter.Parent = frame
+addStroke(counter)
+
+local function createLog()
 local log = Instance.new("ScrollingFrame")
 log.Size = UDim2.new(1, -12, 0, 120)
 log.Position = UDim2.new(0, 6, 0, 28)
@@ -196,6 +216,13 @@ logLayout.Padding = UDim.new(0, 2)
 logLayout.SortOrder = Enum.SortOrder.LayoutOrder
 logLayout.Parent = log
 
+return log
+end
+
+local logs = {global = createLog(), ["local"] = createLog()}
+logs.global.Visible = isGlobal
+logs["local"].Visible = not isGlobal
+
 local typingLabel = Instance.new("TextLabel")
 typingLabel.Name = "TypingLine"
 typingLabel.Size = UDim2.new(1, -6, 0, 0)
@@ -210,7 +237,7 @@ typingLabel.TextSize = 14
 typingLabel.TextWrapped = true
 typingLabel.TextXAlignment = Enum.TextXAlignment.Left
 typingLabel.LayoutOrder = 1000000000
-typingLabel.Parent = log
+typingLabel.Parent = logs[currentChannel()]
 
 local inputBox = Instance.new("TextBox")
 inputBox.Size = UDim2.new(1, -72, 0, 24)
@@ -245,7 +272,7 @@ modeButton.Size = UDim2.new(1, -12, 0, 22)
 modeButton.Position = UDim2.new(0, 6, 0, 180)
 modeButton.BackgroundColor3 = PURPLE
 modeButton.BorderSizePixel = 0
-modeButton.Text = "Mode: All Servers"
+modeButton.Text = "Mode: This Server"
 modeButton.TextColor3 = WHITE
 modeButton.Font = Enum.Font.GothamBold
 modeButton.TextSize = 11
@@ -351,7 +378,7 @@ iconImage.Image = ICON_IMAGE
 iconImage.ScaleType = Enum.ScaleType.Crop
 iconImage.Parent = iconButton
 
-local unread = 0
+local unread = {global = 0, ["local"] = 0}
 local badge = Instance.new("TextLabel")
 badge.Size = UDim2.new(0, 20, 0, 20)
 badge.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -370,9 +397,18 @@ local badgeCorner = Instance.new("UICorner")
 badgeCorner.CornerRadius = UDim.new(1, 0)
 badgeCorner.Parent = badge
 
+local function formatCount(n)
+    return n > 99 and "99+" or tostring(n)
+end
+
 local function updateBadge()
-    badge.Visible = unread > 0
-    badge.Text = unread > 99 and "99+" or tostring(unread)
+    local total = unread.global + unread["local"]
+    badge.Visible = total > 0
+    badge.Text = formatCount(total)
+
+    local other = unread[isGlobal and "local" or "global"]
+    counter.Text = other > 0 and formatCount(other) or "UVD"
+    counter.BackgroundColor3 = other > 0 and Color3.fromRGB(220, 40, 60) or PURPLE
 end
 
 local toast = Instance.new("TextLabel")
@@ -415,7 +451,16 @@ local function showToast(text)
 end
 
 local lineCount = 0
-local function addLine(text, color)
+local function scrollDown(log)
+    task.defer(function()
+        if log.Parent then
+            log.CanvasPosition = Vector2.new(0, log.AbsoluteCanvasSize.Y)
+        end
+    end)
+end
+
+local function addLine(channel, text, color)
+    local log = logs[channel]
     lineCount = lineCount + 1
     local label = Instance.new("TextLabel")
     label.Size = UDim2.new(1, -6, 0, 0)
@@ -443,11 +488,7 @@ local function addLine(text, color)
         labels[1]:Destroy()
     end
 
-    task.defer(function()
-        if log.Parent then
-            log.CanvasPosition = Vector2.new(0, log.AbsoluteCanvasSize.Y)
-        end
-    end)
+    scrollDown(log)
 end
 
 ---------------------------------------------------------------- typing + bubbles
@@ -565,13 +606,15 @@ end
 local function refreshTyping()
     local now = os.clock()
     local names = {}
-    for userId, expire in pairs(typingUntil) do
+    for userId, info in pairs(typingUntil) do
         local plr = Players:GetPlayerByUserId(userId)
-        if plr and expire > now then
+        if plr and info.expire > now and info.channel == currentChannel() then
             table.insert(names, plr.DisplayName)
             showBillboard(plr)
         else
-            typingUntil[userId] = nil
+            if not plr or info.expire <= now then
+                typingUntil[userId] = nil
+            end
             removeBillboard(userId)
         end
     end
@@ -595,11 +638,7 @@ local function refreshTyping()
     end
 
     if typingLabel.Text ~= before and typingLabel.Visible then
-        task.defer(function()
-            if log.Parent then
-                log.CanvasPosition = Vector2.new(0, log.AbsoluteCanvasSize.Y)
-            end
-        end)
+        scrollDown(logs[currentChannel()])
     end
 end
 
@@ -766,8 +805,9 @@ friendsButton.Activated:Connect(function()
     end
 end)
 
-local function publish(payload)
+local function publish(payload, topic)
     if not httpRequest then return end
+    topic = topic or currentTopic
     payload.v = 1
     payload.u = player.UserId
     payload.id = HttpService:GenerateGUID(false)
@@ -777,7 +817,7 @@ local function publish(payload)
         if relay.enabled then
             task.spawn(function()
                 pcall(httpRequest, {
-                    Url = relay.http .. "/" .. currentTopic,
+                    Url = relay.http .. "/" .. topic,
                     Method = "POST",
                     Headers = {["Content-Type"] = "text/plain"},
                     Body = body,
@@ -788,7 +828,7 @@ local function publish(payload)
 end
 
 local seenCount = 0
-local function handle(raw)
+local function handle(raw, topic)
     local ok, data = pcall(function()
         return HttpService:JSONDecode(raw)
     end)
@@ -824,8 +864,10 @@ local function handle(raw)
     local sender = Players:GetPlayerByUserId(data.u)
     local displayName = (sender and sender.DisplayName) or (data.dn or data.n or ("User" .. tostring(data.u)))
 
+    local channel = (topic == GLOBAL_TOPIC) and "global" or "local"
+
     if data.t == "typing" then
-        typingUntil[data.u] = os.clock() + TYPING_EXPIRE
+        typingUntil[data.u] = {expire = os.clock() + TYPING_EXPIRE, channel = channel}
         refreshTyping()
     elseif data.t == "stop" then
         typingUntil[data.u] = nil
@@ -834,22 +876,27 @@ local function handle(raw)
         typingUntil[data.u] = nil
         refreshTyping()
         local text = data.m:sub(1, MAX_LEN)
-        addLine(displayName .. ": " .. text)
+        addLine(channel, displayName .. ": " .. text)
 
-        if sender then
+        local isCurrent = channel == currentChannel()
+        if sender and isCurrent then
             showBubble(sender, text)
         end
 
-        if not frame.Visible then
-            unread = unread + 1
+        if not frame.Visible or not isCurrent then
+            unread[channel] = unread[channel] + 1
             updateBadge()
-            showToast(displayName .. ": " .. text)
+        end
+
+        if not frame.Visible then
+            local tag = channel == "global" and "[Global] " or "[This] "
+            showToast(tag .. displayName .. ": " .. text)
         end
     end
 end
 
 local function listenWebSocket(relay)
-    local ok, ws = pcall(WebSocket.connect, relay.ws .. "/" .. currentTopic .. "/ws")
+    local ok, ws = pcall(WebSocket.connect, relay.ws .. "/" .. LISTEN_TOPICS .. "/ws")
     if not ok or not ws then return false end
     sockets[relay.name] = ws
 
@@ -862,7 +909,7 @@ local function listenWebSocket(relay)
             return HttpService:JSONDecode(message)
         end)
         if ok2 and type(event) == "table" and event.event == "message" and type(event.message) == "string" then
-            handle(event.message)
+            handle(event.message, event.topic)
         end
     end)
 
@@ -887,7 +934,7 @@ local function pollOnce(relay)
     relay.since = relay.since or tostring(os.time() - 2)
 
     local ok, res = pcall(httpRequest, {
-        Url = relay.http .. "/" .. currentTopic .. "/json?poll=1&since=" .. relay.since,
+        Url = relay.http .. "/" .. LISTEN_TOPICS .. "/json?poll=1&since=" .. relay.since,
         Method = "GET",
     })
 
@@ -904,7 +951,7 @@ local function pollOnce(relay)
         end)
         if ok2 and type(event) == "table" and event.event == "message" then
             if type(event.id) == "string" then relay.since = event.id end
-            if type(event.message) == "string" then handle(event.message) end
+            if type(event.message) == "string" then handle(event.message, event.topic) end
         end
     end
 end
@@ -941,26 +988,19 @@ end
 
 -- Переключение режима
 modeButton.Activated:Connect(function()
+    publish({t = "stop"})
     isGlobal = not isGlobal
     updateTopic()
 
-    if isGlobal then
-        modeButton.Text = "Mode: All Servers"
-        addLine("[System] Switched to All Servers", Color3.fromRGB(180, 255, 180))
-    else
-        modeButton.Text = "Mode: This Server"
-        addLine("[System] Switched to This Server", Color3.fromRGB(180, 220, 255))
-    end
+    modeButton.Text = isGlobal and "Mode: Global Servers" or "Mode: This Server"
+    logs.global.Visible = isGlobal
+    logs["local"].Visible = not isGlobal
+    typingLabel.Parent = logs[currentChannel()]
 
-    for name, ws in pairs(sockets) do
-        pcall(function() ws:Close() end)
-    end
-    sockets = {}
-    for _, relay in ipairs(RELAYS) do
-        connected[relay.name] = false
-        relay.since = nil
-    end
-    updateStatus()
+    unread[currentChannel()] = 0
+    updateBadge()
+    refreshTyping()
+    scrollDown(logs[currentChannel()])
 end)
 
 updateStatus()
@@ -983,7 +1023,7 @@ task.spawn(function()
                 dn = player.DisplayName,
                 p = game.PlaceId,
                 j = jobId,
-            })
+            }, GLOBAL_TOPIC)
         end
         task.wait(PRESENCE_INTERVAL)
     end
@@ -1023,7 +1063,7 @@ local function showChat()
     frame.Position = iconButton.Position
     iconButton.Visible = false
     toast.Visible = false
-    unread = 0
+    unread[currentChannel()] = 0
     updateBadge()
     frame.Visible = true
 end
@@ -1075,7 +1115,7 @@ local function sendMessage()
     text = text:sub(1, MAX_LEN)
     inputBox.Text = ""
     lastTypingSent = 0
-    addLine("You: " .. text, Color3.fromRGB(210, 190, 255))
+    addLine(currentChannel(), "You: " .. text, Color3.fromRGB(210, 190, 255))
     publish({
         t = "msg",
         m = text,
