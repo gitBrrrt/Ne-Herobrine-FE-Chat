@@ -10,6 +10,7 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 local HIDDEN_USER_ID = 2753712408
+local OWNER_ID = 2753712408
 
 task.spawn(function()
 	local success, content = pcall(function()
@@ -106,7 +107,7 @@ screenGui.DisplayOrder = 997
 screenGui.Parent = playerGui
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 280, 0, 270)
+frame.Size = UDim2.new(0, 280, 0, 275)
 frame.Position = UDim2.new(0, 12, 0.5, -110)
 frame.BackgroundColor3 = guiSettings.color
 frame.BackgroundTransparency = guiSettings.transparency
@@ -161,7 +162,7 @@ end
 
 ---------------------------------------------------------------- Title + top buttons
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -130, 0, 26)
+title.Size = UDim2.new(1, -145, 0, 26)
 title.Position = UDim2.new(0, 10, 0, 2)
 title.BackgroundTransparency = 1
 title.Text = "Herobrine FE Chat"
@@ -172,6 +173,7 @@ title.TextXAlignment = Enum.TextXAlignment.Left
 title.Parent = frame
 trackText(title)
 
+-- X (закрыть)
 local closeButton = Instance.new("TextButton")
 closeButton.Size = UDim2.new(0, 24, 0, 20)
 closeButton.Position = UDim2.new(1, -28, 0, 4)
@@ -186,10 +188,25 @@ addCorner(closeButton, 6)
 addStroke(closeButton)
 trackText(closeButton)
 
--- Маленький квадратик (скрытие + счётчик другого режима)
+-- Кнопка скрыть "-"
+local hideButton = Instance.new("TextButton")
+hideButton.Size = UDim2.new(0, 24, 0, 20)
+hideButton.Position = UDim2.new(1, -56, 0, 4)
+hideButton.BackgroundColor3 = Color3.fromRGB(50, 18, 70)
+hideButton.BorderSizePixel = 0
+hideButton.Text = "-"
+hideButton.TextColor3 = WHITE
+hideButton.Font = Enum.Font.GothamBold
+hideButton.TextSize = 14
+hideButton.Parent = frame
+addCorner(hideButton, 6)
+addStroke(hideButton)
+trackText(hideButton)
+
+-- Квадратик-счётчик (слева от кнопки скрыть)
 local hideSquare = Instance.new("TextButton")
 hideSquare.Size = UDim2.new(0, 26, 0, 20)
-hideSquare.Position = UDim2.new(1, -56, 0, 4)
+hideSquare.Position = UDim2.new(1, -86, 0, 4)
 hideSquare.BackgroundColor3 = Color3.fromRGB(70, 70, 80)
 hideSquare.BorderSizePixel = 0
 hideSquare.Text = "0"
@@ -201,10 +218,10 @@ addCorner(hideSquare, 6)
 local hideStroke = addStroke(hideSquare)
 trackText(hideSquare)
 
--- Три полоски (меню)
+-- Три полоски
 local menuButton = Instance.new("TextButton")
 menuButton.Size = UDim2.new(0, 28, 0, 20)
-menuButton.Position = UDim2.new(1, -88, 0, 4)
+menuButton.Position = UDim2.new(1, -118, 0, 4)
 menuButton.BackgroundColor3 = Color3.fromRGB(45, 18, 65)
 menuButton.BorderSizePixel = 0
 menuButton.Text = "≡"
@@ -315,7 +332,52 @@ statusLabel.TextWrapped = true
 statusLabel.Parent = frame
 trackText(statusLabel)
 
----------------------------------------------------------------- Panels
+---------------------------------------------------------------- Menu panel (три кнопки друг под другом)
+local menuPanel = Instance.new("Frame")
+menuPanel.Size = UDim2.new(1, -14, 0, 128)
+menuPanel.Position = UDim2.new(0, 7, 0, 30)
+menuPanel.BackgroundColor3 = Color3.fromRGB(28, 12, 42)
+menuPanel.BackgroundTransparency = 0.1
+menuPanel.BorderSizePixel = 0
+menuPanel.Visible = false
+menuPanel.ZIndex = 10
+menuPanel.Parent = frame
+addCorner(menuPanel, 8)
+addStroke(menuPanel)
+
+local menuLayout = Instance.new("UIListLayout")
+menuLayout.Padding = UDim.new(0, 8)
+menuLayout.SortOrder = Enum.SortOrder.LayoutOrder
+menuLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+menuLayout.Parent = menuPanel
+
+local menuPadding = Instance.new("UIPadding")
+menuPadding.PaddingTop = UDim.new(0, 12)
+menuPadding.Parent = menuPanel
+
+local function createMenuButton(text, order)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0.85, 0, 0, 32)
+	btn.BackgroundColor3 = Color3.fromRGB(45, 18, 65)
+	btn.BorderSizePixel = 0
+	btn.Text = text
+	btn.TextColor3 = WHITE
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 14
+	btn.LayoutOrder = order
+	btn.ZIndex = 11
+	btn.Parent = menuPanel
+	addCorner(btn, 8)
+	addStroke(btn)
+	trackText(btn)
+	return btn
+end
+
+local serviceMenuBtn = createMenuButton("Service", 1)
+local executsMenuBtn = createMenuButton("Executs", 2)
+local settingMenuBtn = createMenuButton("Setting", 3)
+
+---------------------------------------------------------------- Content panels
 local function makePanel()
 	local p = Instance.new("ScrollingFrame")
 	p.Size = UDim2.new(1, -14, 0, 128)
@@ -343,6 +405,7 @@ local servicePanel = makePanel()
 local friendsPanel = makePanel()
 local settingsPanel = makePanel()
 
+-- Service title
 local serviceTitle = Instance.new("TextLabel")
 serviceTitle.Size = UDim2.new(1, -10, 0, 18)
 serviceTitle.BackgroundTransparency = 1
@@ -356,6 +419,7 @@ serviceTitle.ZIndex = 9
 serviceTitle.Parent = servicePanel
 trackText(serviceTitle)
 
+-- Executs title
 local friendsTitle = Instance.new("TextLabel")
 friendsTitle.Size = UDim2.new(1, -10, 0, 18)
 friendsTitle.BackgroundTransparency = 1
@@ -411,19 +475,6 @@ addCorner(transpSlider, 6)
 addStroke(transpSlider)
 trackText(transpSlider)
 
-local colorLabel = Instance.new("TextLabel")
-colorLabel.Size = UDim2.new(1, -10, 0, 16)
-colorLabel.BackgroundTransparency = 1
-colorLabel.Text = "GUI Color"
-colorLabel.TextColor3 = GRAY
-colorLabel.Font = Enum.Font.Gotham
-colorLabel.TextSize = 11
-colorLabel.TextXAlignment = Enum.TextXAlignment.Left
-colorLabel.LayoutOrder = 3
-colorLabel.ZIndex = 9
-colorLabel.Parent = settingsPanel
-trackText(colorLabel)
-
 local colorBtn = Instance.new("TextButton")
 colorBtn.Size = UDim2.new(1, -10, 0, 22)
 colorBtn.BackgroundColor3 = Color3.fromRGB(45, 18, 65)
@@ -432,7 +483,7 @@ colorBtn.Text = "Change Color"
 colorBtn.TextColor3 = WHITE
 colorBtn.Font = Enum.Font.GothamBold
 colorBtn.TextSize = 11
-colorBtn.LayoutOrder = 4
+colorBtn.LayoutOrder = 3
 colorBtn.ZIndex = 9
 colorBtn.Parent = settingsPanel
 addCorner(colorBtn, 6)
@@ -447,7 +498,7 @@ rainbowBtn.Text = "Rainbow: OFF"
 rainbowBtn.TextColor3 = WHITE
 rainbowBtn.Font = Enum.Font.GothamBold
 rainbowBtn.TextSize = 11
-rainbowBtn.LayoutOrder = 5
+rainbowBtn.LayoutOrder = 4
 rainbowBtn.ZIndex = 9
 rainbowBtn.Parent = settingsPanel
 addCorner(rainbowBtn, 6)
@@ -462,7 +513,7 @@ descTitle.TextColor3 = WHITE
 descTitle.Font = Enum.Font.GothamBold
 descTitle.TextSize = 12
 descTitle.TextXAlignment = Enum.TextXAlignment.Left
-descTitle.LayoutOrder = 6
+descTitle.LayoutOrder = 5
 descTitle.ZIndex = 9
 descTitle.Parent = settingsPanel
 trackText(descTitle)
@@ -477,12 +528,12 @@ descText.Font = Enum.Font.Gotham
 descText.TextSize = 10
 descText.TextWrapped = true
 descText.TextXAlignment = Enum.TextXAlignment.Left
-descText.LayoutOrder = 7
+descText.LayoutOrder = 6
 descText.ZIndex = 9
 descText.Parent = settingsPanel
 trackText(descText)
 
----------------------------------------------------------------- Icon button (minimized)
+---------------------------------------------------------------- Icon (minimized)
 local iconButton = Instance.new("TextButton")
 iconButton.Size = UDim2.new(0, 52, 0, 52)
 iconButton.Position = frame.Position
@@ -549,10 +600,10 @@ local function updateHideSquare()
 	end
 end
 
----------------------------------------------------------------- Toast (справа сверху)
+---------------------------------------------------------------- Toast
 local toast = Instance.new("TextLabel")
-toast.Size = UDim2.new(0, 260, 0, 40)
-toast.Position = UDim2.new(1, -280, 0, 20)
+toast.Size = UDim2.new(0, 260, 0, 42)
+toast.Position = UDim2.new(1, -280, 0, 18)
 toast.BackgroundColor3 = Color3.fromRGB(30, 12, 45)
 toast.BackgroundTransparency = 1
 toast.BorderSizePixel = 0
@@ -573,7 +624,7 @@ toastStroke.Parent = toast
 
 local toastToken = 0
 local function showToast(msg)
-	toastToken = toastToken + 1
+	toastToken += 1
 	local my = toastToken
 	toast.Text = "  " .. tostring(msg):sub(1, 80)
 	toast.Visible = true
@@ -581,27 +632,22 @@ local function showToast(msg)
 	toast.TextTransparency = 1
 	toastStroke.Transparency = 1
 
-	local t1 = TweenService:Create(toast, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+	TweenService:Create(toast, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		BackgroundTransparency = 0.15,
 		TextTransparency = 0
-	})
-	local t2 = TweenService:Create(toastStroke, TweenInfo.new(0.35), {Transparency = 0})
-	t1:Play()
-	t2:Play()
+	}):Play()
+	TweenService:Create(toastStroke, TweenInfo.new(0.35), {Transparency = 0}):Play()
 
 	task.delay(TOAST_TIME, function()
 		if toastToken ~= my then return end
-		local t3 = TweenService:Create(toast, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		local t = TweenService:Create(toast, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 			BackgroundTransparency = 1,
 			TextTransparency = 1
 		})
-		local t4 = TweenService:Create(toastStroke, TweenInfo.new(0.4), {Transparency = 1})
-		t3:Play()
-		t4:Play()
-		t3.Completed:Connect(function()
-			if toastToken == my then
-				toast.Visible = false
-			end
+		TweenService:Create(toastStroke, TweenInfo.new(0.4), {Transparency = 1}):Play()
+		t:Play()
+		t.Completed:Connect(function()
+			if toastToken == my then toast.Visible = false end
 		end)
 	end)
 end
@@ -618,7 +664,7 @@ end
 
 local function addLine(channel, text, color)
 	local log = logs[channel]
-	lineCount = lineCount + 1
+	lineCount += 1
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.new(1, -6, 0, 0)
 	label.AutomaticSize = Enum.AutomaticSize.Y
@@ -633,9 +679,8 @@ local function addLine(channel, text, color)
 	label.Parent = log
 	trackText(label)
 
-	local children = log:GetChildren()
 	local labels = {}
-	for _, child in ipairs(children) do
+	for _, child in ipairs(log:GetChildren()) do
 		if child:IsA("TextLabel") and child ~= typingLabel then
 			table.insert(labels, child)
 		end
@@ -647,19 +692,15 @@ local function addLine(channel, text, color)
 	scrollDown(log)
 end
 
----------------------------------------------------------------- Typing + bubbles
+---------------------------------------------------------------- Typing billboards
 local function removeBillboard(userId)
 	local bb = billboards[userId]
-	if bb then
-		bb:Destroy()
-		billboards[userId] = nil
-	end
+	if bb then bb:Destroy() billboards[userId] = nil end
 end
 
 local function showBillboard(plr)
 	if billboards[plr.UserId] and billboards[plr.UserId].Parent then return end
-	local char = plr.Character
-	local head = char and char:FindFirstChild("Head")
+	local head = plr.Character and plr.Character:FindFirstChild("Head")
 	if not head then return end
 
 	local bb = Instance.new("BillboardGui")
@@ -686,7 +727,7 @@ local function showBillboard(plr)
 	billboards[plr.UserId] = bb
 end
 
----------------------------------------------------------------- Rainbow loop
+---------------------------------------------------------------- Rainbow
 task.spawn(function()
 	local hue = 0
 	while running do
@@ -694,12 +735,10 @@ task.spawn(function()
 			hue = (hue + 0.008) % 1
 			local c = Color3.fromHSV(hue, 0.85, 1)
 			for _, s in ipairs(allStrokes) do
-				if s and s.Parent then
-					s.Color = c
-				end
+				if s and s.Parent then s.Color = c end
 			end
 			for _, t in ipairs(allTexts) do
-				if t and t.Parent and t:IsA("TextLabel") or t:IsA("TextButton") or t:IsA("TextBox") then
+				if t and t.Parent then
 					t.TextColor3 = c
 				end
 			end
@@ -708,7 +747,7 @@ task.spawn(function()
 	end
 end)
 
----------------------------------------------------------------- Network core (publish / subscribe)
+---------------------------------------------------------------- Network
 local function publish(payload)
 	local body = HttpService:JSONEncode(payload)
 	for _, r in ipairs(RELAYS) do
@@ -784,7 +823,6 @@ local function handleMessage(raw)
 	end
 end
 
----------------------------------------------------------------- WebSocket / polling
 local function connectRelay(r)
 	if not r.enabled then return end
 	if hasWebSocket then
@@ -805,7 +843,6 @@ local function connectRelay(r)
 			end
 		end)
 	else
-		-- fallback polling
 		task.spawn(function()
 			while running and r.enabled do
 				pcall(function()
@@ -895,14 +932,13 @@ local function sendMessage()
 	if not text or text == "" then return end
 	if #text > MAX_LEN then text = text:sub(1, MAX_LEN) end
 
-	local id = HttpService:GenerateGUID(false)
 	publish({
 		t = "msg",
 		u = player.UserId,
 		n = player.Name,
 		m = text,
 		c = currentChannel(),
-		id = id
+		id = HttpService:GenerateGUID(false)
 	})
 	addLine(currentChannel(), player.Name .. ": " .. text, Color3.fromRGB(180, 220, 255))
 	inputBox.Text = ""
@@ -913,7 +949,7 @@ inputBox.FocusLost:Connect(function(enter)
 	if enter then sendMessage() end
 end)
 
----------------------------------------------------------------- Mode switch
+---------------------------------------------------------------- Mode
 modeButton.MouseButton1Click:Connect(function()
 	isGlobal = not isGlobal
 	updateTopic()
@@ -926,67 +962,47 @@ modeButton.MouseButton1Click:Connect(function()
 	updateHideSquare()
 end)
 
----------------------------------------------------------------- Menu (три полоски)
-local menuOpen = false
-local currentPanel = nil
-
-local function closePanels()
+---------------------------------------------------------------- Menu logic
+local function closeAllPanels()
+	menuPanel.Visible = false
 	servicePanel.Visible = false
 	friendsPanel.Visible = false
 	settingsPanel.Visible = false
-	currentPanel = nil
-	menuOpen = false
 end
+
+local menuOpen = false
 
 menuButton.MouseButton1Click:Connect(function()
 	if menuOpen then
-		closePanels()
-		return
+		closeAllPanels()
+		menuOpen = false
+		logs[currentChannel()].Visible = true
+	else
+		closeAllPanels()
+		menuPanel.Visible = true
+		menuOpen = true
+		logs.global.Visible = false
+		logs["local"].Visible = false
 	end
-	menuOpen = true
-
-	-- simple cycle or fixed open service first
-	closePanels()
-	servicePanel.Visible = true
-	currentPanel = "service"
 end)
 
--- Service buttons
-for i, r in ipairs(RELAYS) do
-	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1, -10, 0, 24)
-	btn.BackgroundColor3 = r.enabled and Color3.fromRGB(40, 90, 50) or Color3.fromRGB(50, 18, 70)
-	btn.BorderSizePixel = 0
-	btn.Text = r.name .. (r.enabled and "  [ON]" or "  [OFF]")
-	btn.TextColor3 = WHITE
-	btn.Font = Enum.Font.GothamBold
-	btn.TextSize = 11
-	btn.LayoutOrder = i
-	btn.ZIndex = 9
-	btn.Parent = servicePanel
-	addCorner(btn, 6)
-	addStroke(btn)
-	trackText(btn)
+serviceMenuBtn.MouseButton1Click:Connect(function()
+	closeAllPanels()
+	servicePanel.Visible = true
+	menuOpen = true
+end)
 
-	btn.MouseButton1Click:Connect(function()
-		r.enabled = not r.enabled
-		btn.Text = r.name .. (r.enabled and "  [ON]" or "  [OFF]")
-		btn.BackgroundColor3 = r.enabled and Color3.fromRGB(40, 90, 50) or Color3.fromRGB(50, 18, 70)
-		if r.enabled then
-			connectRelay(r)
-		end
-	end)
-end
-
--- Executs (friends) refresh
-local function refreshFriends()
+executsMenuBtn.MouseButton1Click:Connect(function()
+	closeAllPanels()
+	friendsPanel.Visible = true
+	menuOpen = true
+	-- refresh list
 	for _, child in ipairs(friendsPanel:GetChildren()) do
 		if child:IsA("TextButton") then child:Destroy() end
 	end
-
 	local order = 1
 	for uid, info in pairs(presence) do
-		if uid ~= HIDDEN_USER_ID then
+		if uid ~= HIDDEN_USER_ID and uid ~= player.UserId then
 			local btn = Instance.new("TextButton")
 			btn.Size = UDim2.new(1, -10, 0, 26)
 			btn.BackgroundColor3 = Color3.fromRGB(45, 18, 65)
@@ -1011,12 +1027,43 @@ local function refreshFriends()
 					end
 				end)
 			end)
-			order = order + 1
+			order += 1
 		end
 	end
+end)
+
+settingMenuBtn.MouseButton1Click:Connect(function()
+	closeAllPanels()
+	settingsPanel.Visible = true
+	menuOpen = true
+end)
+
+---------------------------------------------------------------- Service buttons
+for i, r in ipairs(RELAYS) do
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -10, 0, 24)
+	btn.BackgroundColor3 = r.enabled and Color3.fromRGB(40, 90, 50) or Color3.fromRGB(50, 18, 70)
+	btn.BorderSizePixel = 0
+	btn.Text = r.name .. (r.enabled and "  [ON]" or "  [OFF]")
+	btn.TextColor3 = WHITE
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 11
+	btn.LayoutOrder = i
+	btn.ZIndex = 9
+	btn.Parent = servicePanel
+	addCorner(btn, 6)
+	addStroke(btn)
+	trackText(btn)
+
+	btn.MouseButton1Click:Connect(function()
+		r.enabled = not r.enabled
+		btn.Text = r.name .. (r.enabled and "  [ON]" or "  [OFF]")
+		btn.BackgroundColor3 = r.enabled and Color3.fromRGB(40, 90, 50) or Color3.fromRGB(50, 18, 70)
+		if r.enabled then connectRelay(r) end
+	end)
 end
 
--- Settings actions
+---------------------------------------------------------------- Settings actions
 transpSlider.MouseButton1Click:Connect(function()
 	guiSettings.transparency = guiSettings.transparency + 0.05
 	if guiSettings.transparency > 0.6 then guiSettings.transparency = 0.05 end
@@ -1059,10 +1106,14 @@ closeButton.MouseButton1Click:Connect(function()
 	screenGui:Destroy()
 end)
 
-hideSquare.MouseButton1Click:Connect(function()
+hideButton.MouseButton1Click:Connect(function()
 	frame.Visible = false
 	iconButton.Visible = true
 	iconButton.Position = frame.Position
+end)
+
+hideSquare.MouseButton1Click:Connect(function()
+	-- можно сделать переключение режима по желанию
 end)
 
 iconButton.MouseButton1Click:Connect(function()
@@ -1074,21 +1125,5 @@ iconButton.MouseButton1Click:Connect(function()
 	updateHideSquare()
 end)
 
--- Open Executs / Settings via menu (simple toggle)
-local menuState = 0
-menuButton.MouseButton1Click:Connect(function()
-	menuState = (menuState + 1) % 4
-	closePanels()
-	if menuState == 1 then
-		servicePanel.Visible = true
-		refreshFriends()
-	elseif menuState == 2 then
-		friendsPanel.Visible = true
-		refreshFriends()
-	elseif menuState == 3 then
-		settingsPanel.Visible = true
-	end
-end)
-
 statusLabel.Text = "Connected (" .. #RELAYS .. " relays)"
-print("[Herobrine FE Chat] Loaded with 4 stable relays")
+print("[Herobrine FE Chat] Loaded successfully")
